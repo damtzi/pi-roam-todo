@@ -1,0 +1,36 @@
+{
+	"name": "damitzi-todo",
+	"version": "0.1.0",
+	"description": "A to-do list in the sidebar of the coding app, grouped into Today, Yesterday and Earlier.",
+	"license": "MIT",
+	"author": "Damian Tziamtzis",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/damtzi/pi-roam-todo.git"
+	},
+	"keywords": [
+		"pi-roam",
+		"pi-roam-plugin"
+	],
+	"type": "module",
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "1.11.0",
+		"@biomejs/biome": "2.3.5",
+		"@types/node": "22.19.19",
+		"typescript": "7.1.1-rc"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
+	},
+	"exports": {
+		"./contract": "./contract.ts"
+	}
+}

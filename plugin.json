@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "damitzi.todo",
+	"version": "0.1.0",
+	"title": "To do",
+	"description": "A to-do list in the sidebar of the coding app, grouped into Today, Yesterday and Earlier.",
+	"icon": "task_alt"
+}

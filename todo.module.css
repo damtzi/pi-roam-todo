@@ -1,0 +1,109 @@
+.screen {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: var(--semantic-dimension-size-max-width-content-medium);
+	margin-inline: auto;
+	padding: var(--semantic-dimension-space-padding-xx-large) var(--semantic-dimension-space-padding-x-large);
+}
+
+.add {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.add > :first-child {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.group {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	margin-block-start: var(--semantic-dimension-space-gap-small);
+}
+
+.title,
+.none,
+.date {
+	color: var(--semantic-color-text-secondary);
+}
+
+.list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.row {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block: var(--semantic-dimension-space-padding-small);
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-edge);
+}
+
+.text {
+	flex: 1;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
+.row[data-done] .text {
+	color: var(--semantic-color-text-secondary);
+	text-decoration: line-through;
+}
+
+.date {
+	flex: none;
+	font: var(--semantic-typography-ui-secondary);
+	/* On the text's first line. */
+	line-height: 1lh;
+}
+
+.row [data-icon-button]:not(:hover, :focus-visible) {
+	color: var(--semantic-color-icon-secondary);
+}
+
+.session {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	inline-size: fit-content;
+	color: var(--semantic-color-text-link);
+	font: var(--semantic-typography-ui-secondary);
+	text-decoration: none;
+}
+
+.session:hover {
+	text-decoration: underline;
+}
+
+.session svg {
+	inline-size: var(--semantic-dimension-size-x-small);
+	block-size: var(--semantic-dimension-size-x-small);
+}
+
+.start {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-x-large);
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-edge);
+}
+
+.startHead {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+}
+
+.startHead > :last-child {
+	margin-inline-start: auto;
+}
