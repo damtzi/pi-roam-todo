@@ -37,7 +37,7 @@ npm test
 ## Goes well with
 
 - [Ink Meridian](https://github.com/damtzi/pi-roam-ink-meridian): a dark theme with an inset chat panel and Paper Mono
-- [Damitzi's tweaks](https://github.com/damtzi/pi-roam-tweaks): sidebar headings and motion, Inbox at the top, ⌘, for Settings
+- [Sidebar tweaks](https://github.com/damtzi/pi-roam-sidebar-tweaks): sidebar headings and motion, Inbox at the top, ⌘, for Settings
 - [Projects](https://github.com/damtzi/pi-roam-projects): a page to manage your projects
 
 ## License

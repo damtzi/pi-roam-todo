@@ -15,7 +15,7 @@ export default defineFacet((_host, self) => {
 		icon: TaskAltIcon,
 		views: [{ id: TodoView, title: messages.message("todo"), area: "main", component: TodoScreen, read: TODO_READ }],
 	});
-	// Below New; damitzi.tweaks puts Inbox at 1, Pi has Search at 2.
+	// Below New; damitzi.sidebar-tweaks puts Inbox at 1, Pi has Search at 2.
 	self.contribute(CodingRailSections, [
 		{ slot: "header", part: todoPlugin.id("rail"), order: 0, component: RailTodo },
 	]);
