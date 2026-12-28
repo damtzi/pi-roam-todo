@@ -27,6 +27,8 @@ it("adds, checks off and removes notes for an Editor", async () => {
 		assert.equal(first.text, "first");
 		await ref.setDone!({ id: first.id, done: true }, ctx);
 		await until(ref.todos!, (todos) => todos[0]?.done === true, within("done", ctx));
+		await ref.setText!({ id: first.id, text: "first, better" }, ctx);
+		await until(ref.todos!, (todos) => todos[0]?.text === "first, better", within("the edit", ctx));
 		const session = "s1" as SessionId;
 		await ref.setSession!({ id: first.id, session }, ctx);
 		await until(ref.started!, (started) => started[0]?.session === session, within("the session", ctx));

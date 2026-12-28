@@ -1,0 +1,28 @@
+.tip {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.keys {
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-edge);
+	border-radius: 0.25rem;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	white-space: nowrap;
+}
+
+/* On a filled button: its own text's colour, quieter. */
+button[data-hierarchy="primary"] .keys {
+	border-color: currentColor;
+	color: inherit;
+	opacity: 0.65;
+}
+
+/* A device worked by touch has no key to press. */
+@media not ((hover: hover) and (pointer: fine)) {
+	.keys {
+		display: none;
+	}
+}

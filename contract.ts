@@ -53,12 +53,19 @@ const TodoKindV1 = todoPlugin.thing("list", {
 export const Started = obj({ id: str(), session: SessionId });
 
 /** Version 2: the session each note was started in. */
-export const TodoKind = TodoKindV1.evolve((e) =>
+const TodoKindV2 = TodoKindV1.evolve((e) =>
 	e
 		.addState("started", arr(Started))
 		.addMethod("setSession", Started, nul())
 		.changeTick("read", { gives: ["todos", "started"] })
 		.changeTick("edit", { gives: ["read", "add", "setDone", "remove", "setSession"] }),
+);
+
+/** Version 3: a note's text can change. */
+export const TodoKind = TodoKindV2.evolve((e) =>
+	e
+		.addMethod("setText", obj({ id: str(), text: str({ min: 1, max: 1000 }) }), nul())
+		.changeTick("edit", { gives: ["read", "add", "setDone", "remove", "setSession", "setText"] }),
 );
 
 export type TodoListId = IdOf<typeof TodoKind>;

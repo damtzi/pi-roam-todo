@@ -4,7 +4,8 @@ A to-do list in the sidebar of [Pi Roam](https://pi.dev)'s coding app, whose not
 
 ![Notes under Today, Yesterday and Earlier](docs/screenshot.png)
 
-- **To do** sits below New, and in ⌘K. Type a note and press Enter; check it off or delete it.
+- **To do** sits below New, and in ⌘K. Type a note and press Enter; check it off, edit or delete it. A deleted note can be
+  brought back for a few seconds.
 - Notes are grouped into **Today**, **Yesterday** and **Earlier** by the day they were added, on this device's clock.
   Done notes go last in their group.
 - **▶** on a note starts a session with it: pick the project and model, edit the message and send. The note then links to
@@ -21,6 +22,22 @@ pi-roam plugin install git:github.com/damtzi/pi-roam-todo
 ```
 
 Turn it off on the Plugins page at any time.
+
+## Keyboard
+
+`⌘G` then `T` (or `G T` while not typing) opens the list. In it, while not typing:
+
+| Key | Does |
+| --- | --- |
+| `J` `K`, `↓` `↑` | next, previous note |
+| `N` | new note |
+| `X` or Space | check or uncheck |
+| `E` | edit |
+| `S` | start a session |
+| Enter | open its session, or start one |
+| `⌫` | delete, `⌘Z` brings it back |
+
+Each is a command: find it in ⌘K, change its key under Your settings → Keyboard shortcuts.
 
 ## Compatibility
 

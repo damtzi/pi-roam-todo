@@ -15,16 +15,42 @@
 	gap: var(--semantic-dimension-space-gap-small);
 }
 
-.add > :first-child {
+.field {
+	position: relative;
 	flex: 1;
 	min-inline-size: 0;
+}
+
+.field > :first-child {
+	inline-size: 100%;
+}
+
+/* The key that gets here, while it helps: not in the field already, and with a keyboard to press it on. */
+.hint {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: var(--semantic-dimension-space-padding-medium);
+	display: none;
+	align-items: center;
+	pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.field:not(:focus-within) .hint {
+		display: flex;
+	}
+}
+
+.groups {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
 }
 
 .group {
 	display: flex;
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-x-small);
-	margin-block-start: var(--semantic-dimension-space-gap-small);
 }
 
 .title,
@@ -33,18 +59,48 @@
 	color: var(--semantic-color-text-secondary);
 }
 
+/* The rows' fill reaches past the column, so their text stays on its edge. */
 .list {
 	margin: 0;
+	margin-inline: calc(-1 * var(--semantic-dimension-space-padding-medium));
 	padding: 0;
 	list-style: none;
 }
 
-.row {
+.item {
+	padding-inline: var(--semantic-dimension-space-padding-medium);
+	border-radius: var(--semantic-dimension-radius-medium);
+	outline: none;
+}
+
+/* Where the pointer or the keys are: at once, so it never trails them. */
+@media (hover: hover) and (pointer: fine) {
+	.item:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.item:focus-visible,
+.item:has(:focus-visible) {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.row,
+.edit {
 	display: flex;
 	align-items: flex-start;
 	gap: var(--semantic-dimension-space-gap-small);
-	padding-block: var(--semantic-dimension-space-padding-small);
-	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-edge);
+	padding-block: var(--semantic-dimension-space-padding-medium);
+}
+
+.edit {
+	flex-wrap: wrap;
+	align-items: center;
+}
+
+.edit > :first-child {
+	flex: 1 1 12rem;
+	min-inline-size: 0;
 }
 
 .text {
@@ -54,20 +110,87 @@
 	user-select: text;
 }
 
-.row[data-done] .text {
+.text > span {
+	text-decoration: line-through transparent;
+	transition-duration: 150ms;
+	transition-property: color, text-decoration-color;
+	transition-timing-function: ease;
+}
+
+.row[data-done] .text > span {
 	color: var(--semantic-color-text-secondary);
-	text-decoration: line-through;
+	text-decoration-color: currentColor;
 }
 
 .date {
 	flex: none;
 	font: var(--semantic-typography-ui-secondary);
+	font-variant-numeric: tabular-nums;
 	/* On the text's first line. */
 	line-height: 1lh;
 }
 
-.row [data-icon-button]:not(:hover, :focus-visible) {
+.actions {
+	display: flex;
+	flex: none;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.actions [data-icon-button]:not(:hover, :focus-visible, [aria-expanded="true"]) {
 	color: var(--semantic-color-icon-secondary);
+}
+
+/* With a pointer that hovers, a row shows its buttons where it is; a touch screen always does. */
+@media (hover: hover) and (pointer: fine) {
+	.item:not(:hover, :focus-visible, :has(:focus-visible)) .actions:not([data-open]) {
+		opacity: 0;
+	}
+}
+
+/* A deleted note's way back: over the page's foot, in and out the same way. */
+.undo {
+	position: sticky;
+	inset-block-end: var(--semantic-dimension-space-padding-x-large);
+	display: flex;
+	align-items: center;
+	align-self: center;
+	gap: var(--semantic-dimension-space-gap-medium);
+	max-inline-size: 100%;
+	box-sizing: border-box;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-small)
+		var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-x-large);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-edge);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-fill-secondary);
+	box-shadow: var(--semantic-shadow-popup);
+	transition:
+		opacity 200ms ease,
+		transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@starting-style {
+	.undo {
+		opacity: 0;
+		transform: translateY(0.75rem);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.undo {
+		transition: opacity 200ms ease;
+	}
+
+	@starting-style {
+		.undo {
+			transform: none;
+		}
+	}
+}
+
+.undoText {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .session {
@@ -94,7 +217,6 @@
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-small);
 	padding-block: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-x-large);
-	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-edge);
 }
 
 .startHead {

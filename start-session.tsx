@@ -138,7 +138,17 @@ export function StartSession({
 		[where, models, model],
 	);
 	return (
-		<section aria-label={t("startTitle")} className={styles.start} data-todo-start="">
+		<section
+			aria-label={t("startTitle")}
+			className={styles.start}
+			data-todo-start=""
+			onKeyDown={(event) => {
+				// One the composer took (an open suggestion list) is its own.
+				if (event.key !== "Escape" || event.defaultPrevented) return;
+				event.preventDefault();
+				onClose();
+			}}
+		>
 			<div className={styles.startHead}>
 				<span>{t("workOn")}</span>
 				<PlaceButton onPick={setLast} places={places} value={where} />

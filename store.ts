@@ -37,14 +37,15 @@ const Todos = evolveTable(TodosV1, (t) => t.add("session", opt(str<SessionId>())
 const StoredTodo = obj({ ...TodoFields, session: opt(SessionId) });
 
 export const TodoStore = todoPlugin.local("store", {
-	// 2: the notes' sessions.
-	version: 2,
+	// 2: the notes' sessions. 3: their text can change.
+	version: 3,
 	params: {},
 	members: {
 		/** A list's notes, the newest first. */
 		todos: queries(StoredTodo, { of: obj({ list: TodoListId }) }),
 		add: method(obj({ list: TodoListId, text: str() })),
 		setDone: method(obj({ list: TodoListId, id: str(), done: bool() })),
+		setText: method(obj({ list: TodoListId, id: str(), text: str() })),
 		setSession: method(obj({ list: TodoListId, id: str(), session: SessionId })),
 		remove: method(obj({ list: TodoListId, id: str() })),
 		clear: method(obj({ list: TodoListId })),
@@ -93,6 +94,12 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 				self.tx(async (tx) => {
 					const row = await tx.get(todos, { list, id });
 					if (row !== undefined) tx.put(todos, { ...row, done });
+					return null;
+				}, ctx),
+			setText: ({ list, id, text }, ctx) =>
+				self.tx(async (tx) => {
+					const row = await tx.get(todos, { list, id });
+					if (row !== undefined) tx.put(todos, { ...row, text });
 					return null;
 				}, ctx),
 			setSession: ({ list, id, session }, ctx) =>

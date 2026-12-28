@@ -1,9 +1,11 @@
-// The list's view: a field to note something down, then Today, Yesterday and Earlier.
+// The list's view: a field to note something down, then Today, Yesterday and Earlier. Its notes are worked with the keys
+// every list of mine has (list-actions.tsx), and a deleted note can be brought back for a moment.
 
-import { Button, Checkbox, Heading, IconButton, Input, Text } from "@earendil-works/elanor-react";
-import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { Button, Checkbox, Heading, Input, Text } from "@earendil-works/elanor-react";
+import { BACKGROUND_CONTEXT, reportError, type SessionId } from "@earendil-works/pi-roam/v1";
 import {
 	DeleteIcon,
+	EditIcon,
 	ErrorLine,
 	ForumIcon,
 	type ThingViewProps,
@@ -11,12 +13,14 @@ import {
 	useLinks,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Todo, TodoKind } from "./contract.ts";
 import { byDay, untilMidnight } from "./days.ts";
+import { ActionButton, focusRow, Handle, Keys, useActiveRow, useGlide } from "./list-actions.tsx";
 import { messages } from "./messages.ts";
 import { StartSession } from "./start-session.tsx";
 import styles from "./todo.module.css";
+import { ACTIONS } from "./todo-actions.ts";
 
 export const TODO_READ = ["todos", "started"] as const;
 
@@ -24,54 +28,192 @@ const GROUPS = ["today", "yesterday", "earlier"] as const;
 
 type Edit = NonNullable<ThingViewProps<typeof TodoKind, typeof TODO_READ>["held"]["can"]["edit"]>;
 
+/** What is open in a note's row: one at a time in the list. */
+type Open = { readonly id: string; readonly part: "start" | "edit" };
+
 export function TodoScreen({ held, workspace }: ThingViewProps<typeof TodoKind, typeof TODO_READ>) {
 	const { t } = useMessages(messages);
 	const { todos, started } = held.data;
 	const sessions = useMemo(() => new Map(started.map(({ id, session }) => [id, session])), [started]);
-	// The note a session is being started from: one at a time.
-	const [starting, setStarting] = useState<string>();
 	const edit = held.can.edit;
+	const deleting = useDeleting(edit);
 	const now = useToday();
-	const days = useMemo(() => byDay(todos, now), [todos, now]);
+	const gone = deleting.note?.id;
+	const days = useMemo(
+		() => byDay(gone === undefined ? todos : todos.filter(({ id }) => id !== gone), now),
+		[todos, now, gone],
+	);
+	const shown = useMemo(() => GROUPS.flatMap((group) => days[group]), [days]);
+	const ids = useMemo(() => shown.map(({ id }) => id), [shown]);
+	const active = useActiveRow(ids);
+	const glide = useGlide<HTMLDivElement>(ids);
+	const [open, setOpen] = useState<Open>();
+	const action = useAction(edit);
+	const links = useLinks();
+	const field = useRef<HTMLInputElement>(null);
+	const note = shown.find(({ id }) => id === active.id);
+	const toggle = (id: string, part: Open["part"]) =>
+		setOpen((current) => (current?.id === id && current.part === part ? undefined : { id, part }));
+	const close = (id: string) => {
+		setOpen(undefined);
+		focusRow(id);
+	};
+	const setDone = ({ id }: Todo, done: boolean) => void action.run(async (ctx) => edit?.setDone({ id, done }, ctx));
+	const remove = (each: Todo) => {
+		active.leave(each.id);
+		deleting.start(each);
+	};
+	// An action on the active note, while there is one and the reader may change the list.
+	const on = (run: (note: Todo) => void) => (edit === undefined || note === undefined ? undefined : () => run(note));
 	return (
 		<div className={styles.screen}>
+			<Handle command={ACTIONS.next} run={ids.length === 0 ? undefined : () => active.move(1)} />
+			<Handle command={ACTIONS.previous} run={ids.length === 0 ? undefined : () => active.move(-1)} />
+			<Handle command={ACTIONS.new} run={edit === undefined ? undefined : () => field.current?.focus()} />
+			<Handle command={ACTIONS.toggle} run={on((each) => setDone(each, !each.done))} />
+			<Handle command={ACTIONS.edit} run={on(({ id }) => setOpen({ id, part: "edit" }))} />
+			<Handle command={ACTIONS.start} run={on(({ id }) => setOpen({ id, part: "start" }))} />
+			<Handle command={ACTIONS.delete} run={on(remove)} />
+			<Handle command={ACTIONS.undo} run={deleting.note === undefined ? undefined : deleting.undo} />
 			<Heading level={1} size={3}>
 				{t("todo")}
 			</Heading>
-			{edit === undefined ? null : <NewTodo edit={edit} />}
-			{GROUPS.map((group) =>
-				group !== "today" && days[group].length === 0 ? null : (
-					<section className={styles.group} data-todo-group={group} key={group}>
-						<Heading className={styles.title} level={2} size={6}>
-							{t(group)}
-						</Heading>
-						{days[group].length === 0 ? (
-							<Text className={styles.none}>{t("nothingToday")}</Text>
-						) : (
-							<ul className={styles.list}>
-								{days[group].map((todo) => (
-									<TodoRow
-										edit={edit}
-										key={todo.id}
-										onStart={(on) => setStarting(on ? todo.id : undefined)}
-										session={sessions.get(todo.id)}
-										showDate={group === "earlier"}
-										starting={starting === todo.id}
-										todo={todo}
-										workspace={workspace}
-									/>
-								))}
-							</ul>
-						)}
-					</section>
-				),
+			{edit === undefined ? null : (
+				<NewTodo edit={edit} field={field} onLeave={() => (ids[0] === undefined ? undefined : focusRow(ids[0]))} />
+			)}
+			<ErrorLine text={action.error} />
+			<div className={styles.groups} ref={glide} {...active.list}>
+				{GROUPS.map((group) =>
+					group !== "today" && days[group].length === 0 ? null : (
+						<section className={styles.group} data-todo-group={group} key={group}>
+							<Heading className={styles.title} level={2} size={6}>
+								{t(group)}
+							</Heading>
+							{days[group].length === 0 ? (
+								<Text className={styles.none}>{t("nothingToday")}</Text>
+							) : (
+								<ul className={styles.list}>
+									{days[group].map((todo) => {
+										const { id } = todo;
+										const { tabIndex, ...row } = active.row(id);
+										return (
+											<li
+												className={styles.item}
+												key={id}
+												{...row}
+												onKeyDown={(event) => {
+													// The row's own keys, not its buttons': Enter its first action, Space its box.
+													if (event.target !== event.currentTarget) return;
+													if (event.key !== "Enter" && event.key !== " ") return;
+													event.preventDefault();
+													const session = sessions.get(id);
+													if (event.key === " ") setDone(todo, !todo.done);
+													else if (session !== undefined)
+														links.open({ kind: "workspace", workspace: session });
+													else toggle(id, "start");
+												}}
+												tabIndex={tabIndex}
+											>
+												<TodoRow
+													edit={edit}
+													editing={open?.id === id && open.part === "edit"}
+													onClose={() => close(id)}
+													onDelete={() => remove(todo)}
+													onDone={(done) => setDone(todo, done)}
+													onEdit={() => toggle(id, "edit")}
+													onStart={() => toggle(id, "start")}
+													session={sessions.get(id)}
+													showDate={group === "earlier"}
+													starting={open?.id === id && open.part === "start"}
+													tabIndex={tabIndex}
+													todo={todo}
+												/>
+												{open?.id === id && open.part === "start" && edit !== undefined ? (
+													<StartSession
+														note={id}
+														onClose={() => close(id)}
+														onStarted={(session, ctx) => edit.setSession({ id, session }, ctx)}
+														text={todo.text}
+														workspace={workspace}
+													/>
+												) : null}
+											</li>
+										);
+									})}
+								</ul>
+							)}
+						</section>
+					),
+				)}
+			</div>
+			{deleting.note === undefined ? null : (
+				<output className={styles.undo} key={deleting.note.id}>
+					<span className={styles.undoText}>{t("deleted", deleting.note.text)}</span>
+					<Button density="compact" hierarchy="tertiary" onClick={deleting.undo}>
+						{t("undo")}
+						<Keys command={ACTIONS.undo} />
+					</Button>
+				</output>
 			)}
 		</div>
 	);
 }
 
-/** The field: Enter or Add notes it down; a refused note stays in the field. */
-function NewTodo({ edit }: { readonly edit: Edit }) {
+/** How long a deleted note can be brought back. */
+const UNDO_MS = 6000;
+
+/**
+ * A note being deleted: hidden at once, gone from the list once Undo's time is over, another is deleted or the page is
+ * left. A page closed before that keeps the note: better one too many than one lost.
+ */
+function useDeleting(edit: Edit | undefined) {
+	const [note, setNote] = useState<Todo>();
+	const waiting = useRef<{ readonly id: string; readonly timer: ReturnType<typeof setTimeout> }>(undefined);
+	const latest = useRef(edit);
+	useLayoutEffect(() => {
+		latest.current = edit;
+	});
+	const finish = useCallback(async () => {
+		const { id, timer } = waiting.current ?? {};
+		if (id === undefined) return;
+		clearTimeout(timer);
+		waiting.current = undefined;
+		try {
+			await latest.current?.remove({ id }, BACKGROUND_CONTEXT);
+		} catch (error) {
+			reportError("todo: a note wasn't deleted", error, BACKGROUND_CONTEXT);
+		}
+		setNote((current) => (current?.id === id ? undefined : current));
+	}, []);
+	useEffect(() => () => void finish(), [finish]);
+	return {
+		note,
+		start: (each: Todo) => {
+			void finish();
+			waiting.current = { id: each.id, timer: setTimeout(() => void finish(), UNDO_MS) };
+			setNote(each);
+		},
+		undo: () => {
+			const { id, timer } = waiting.current ?? {};
+			if (id === undefined) return;
+			clearTimeout(timer);
+			waiting.current = undefined;
+			setNote(undefined);
+			requestAnimationFrame(() => focusRow(id));
+		},
+	};
+}
+
+/** The field: Enter or Add notes it down, a refused note stays in it; Escape or Down goes to the notes. */
+function NewTodo({
+	edit,
+	field,
+	onLeave,
+}: {
+	readonly edit: Edit;
+	readonly field: React.RefObject<HTMLInputElement | null>;
+	readonly onLeave: () => void;
+}) {
 	const { t } = useMessages(messages);
 	const action = useAction(edit);
 	const [text, setText] = useState("");
@@ -90,13 +232,27 @@ function NewTodo({ edit }: { readonly edit: Edit }) {
 					});
 				}}
 			>
-				<Input
-					aria-label={t("placeholder")}
-					maxLength={1000}
-					onChange={(event) => setText(event.target.value)}
-					placeholder={t("placeholder")}
-					value={text}
-				/>
+				<div className={styles.field}>
+					<Input
+						aria-label={t("placeholder")}
+						maxLength={1000}
+						onChange={(event) => setText(event.target.value)}
+						onKeyDown={(event) => {
+							if (event.key !== "Escape" && event.key !== "ArrowDown") return;
+							event.preventDefault();
+							event.currentTarget.blur();
+							onLeave();
+						}}
+						placeholder={t("placeholder")}
+						ref={field}
+						value={text}
+					/>
+					{text === "" ? (
+						<span aria-hidden="true" className={styles.hint}>
+							<Keys command={ACTIONS.new} />
+						</span>
+					) : null}
+				</div>
 				<Button disabled={trimmed === ""} pending={action.pending} type="submit">
 					{t("add")}
 				</Button>
@@ -112,83 +268,128 @@ function TodoRow({
 	showDate,
 	session,
 	starting,
+	editing,
+	tabIndex,
+	onDone,
 	onStart,
-	workspace,
+	onEdit,
+	onDelete,
+	onClose,
 }: {
 	readonly todo: Todo;
 	readonly edit: Edit | undefined;
 	readonly showDate: boolean;
 	readonly session: SessionId | undefined;
 	readonly starting: boolean;
-	readonly onStart: (on: boolean) => void;
-	readonly workspace: WorkspaceId;
+	readonly editing: boolean;
+	readonly tabIndex: 0 | -1;
+	readonly onDone: (done: boolean) => void;
+	readonly onStart: () => void;
+	readonly onEdit: () => void;
+	readonly onDelete: () => void;
+	readonly onClose: () => void;
 }) {
 	const { t, locale } = useMessages(messages);
-	const action = useAction(edit);
 	const links = useLinks();
 	const label = useId();
-	const { id, text, added, done } = todo;
+	const { text, added, done } = todo;
+	if (editing && edit !== undefined) return <EditTodo edit={edit} onClose={onClose} todo={todo} />;
 	return (
-		<li className={styles.item}>
-			<div className={styles.row} data-done={done ? "" : undefined}>
-				<Checkbox.Root
-					aria-labelledby={label}
-					checked={done}
-					disabled={edit === undefined || action.pending}
-					onCheckedChange={(checked: boolean) =>
-						void action.run(async (ctx) => edit?.setDone({ id, done: checked }, ctx))
-					}
-				>
-					<Checkbox.Indicator />
-				</Checkbox.Root>
-				<div className={styles.text}>
-					<span id={label}>{text}</span>
-					{session === undefined ? null : (
-						<a className={styles.session} href={links.href({ kind: "workspace", workspace: session })}>
-							<ForumIcon />
-							{t("openSession")}
-						</a>
-					)}
-				</div>
-				{showDate ? (
-					<time className={styles.date} dateTime={new Date(added).toISOString()}>
-						{new Date(added).toLocaleDateString(locale, { day: "numeric", month: "short" })}
-					</time>
-				) : null}
-				{edit === undefined ? null : (
-					<IconButton
-						aria-expanded={starting}
-						aria-label={t("start", text)}
-						density="compact"
-						hierarchy="tertiary"
-						onClick={() => onStart(!starting)}
+		<div className={styles.row} data-done={done ? "" : undefined}>
+			<Checkbox.Root
+				aria-labelledby={label}
+				checked={done}
+				disabled={edit === undefined}
+				onCheckedChange={onDone}
+				tabIndex={tabIndex}
+			>
+				<Checkbox.Indicator />
+			</Checkbox.Root>
+			<div className={styles.text}>
+				<span id={label}>{text}</span>
+				{session === undefined ? null : (
+					<a
+						className={styles.session}
+						href={links.href({ kind: "workspace", workspace: session })}
+						tabIndex={tabIndex}
 					>
-						<PlayArrowIcon />
-					</IconButton>
-				)}
-				{edit === undefined ? null : (
-					<IconButton
-						aria-label={t("remove", text)}
-						density="compact"
-						disabled={action.pending}
-						hierarchy="tertiary"
-						onClick={() => void action.run((ctx) => edit.remove({ id }, ctx))}
-					>
-						<DeleteIcon />
-					</IconButton>
+						<ForumIcon />
+						{t("openSession")}
+					</a>
 				)}
 			</div>
-			<ErrorLine text={action.error} />
-			{starting && edit !== undefined ? (
-				<StartSession
-					note={id}
-					onClose={() => onStart(false)}
-					onStarted={(made, ctx) => edit.setSession({ id, session: made }, ctx)}
-					text={text}
-					workspace={workspace}
-				/>
+			{showDate ? (
+				<time className={styles.date} dateTime={new Date(added).toISOString()}>
+					{new Date(added).toLocaleDateString(locale, { day: "numeric", month: "short" })}
+				</time>
 			) : null}
-		</li>
+			{edit === undefined ? null : (
+				<div className={styles.actions} data-open={starting ? "" : undefined}>
+					<ActionButton
+						aria-expanded={starting}
+						command={ACTIONS.start}
+						label={t("start", text)}
+						onClick={onStart}
+						tabIndex={tabIndex}
+					>
+						<PlayArrowIcon />
+					</ActionButton>
+					<ActionButton command={ACTIONS.edit} label={t("edit", text)} onClick={onEdit} tabIndex={tabIndex}>
+						<EditIcon />
+					</ActionButton>
+					<ActionButton command={ACTIONS.delete} label={t("remove", text)} onClick={onDelete} tabIndex={tabIndex}>
+						<DeleteIcon />
+					</ActionButton>
+				</div>
+			)}
+		</div>
+	);
+}
+
+/** The note's text as a field in its row: Enter keeps it, Escape leaves it; a refused change stays in the field. */
+function EditTodo({ todo, edit, onClose }: { readonly todo: Todo; readonly edit: Edit; readonly onClose: () => void }) {
+	const { t } = useMessages(messages);
+	const action = useAction(edit);
+	const [text, setText] = useState(todo.text);
+	const trimmed = text.trim();
+	const field = useRef<HTMLInputElement>(null);
+	useLayoutEffect(() => {
+		field.current?.focus();
+		field.current?.select();
+	}, []);
+	return (
+		<form
+			className={styles.edit}
+			onSubmit={(event) => {
+				event.preventDefault();
+				if (trimmed === "" || action.pending) return;
+				if (trimmed === todo.text) return onClose();
+				void action.run(async (ctx) => {
+					await edit.setText({ id: todo.id, text: trimmed }, ctx);
+					onClose();
+				});
+			}}
+		>
+			<Input
+				aria-label={t("noteText")}
+				maxLength={1000}
+				onChange={(event) => setText(event.target.value)}
+				onKeyDown={(event) => {
+					if (event.key !== "Escape") return;
+					event.preventDefault();
+					onClose();
+				}}
+				ref={field}
+				value={text}
+			/>
+			<Button density="compact" disabled={trimmed === ""} pending={action.pending} type="submit">
+				{t("save")}
+			</Button>
+			<Button density="compact" hierarchy="tertiary" onClick={onClose}>
+				{t("cancel")}
+			</Button>
+			<ErrorLine text={action.error} />
+		</form>
 	);
 }
 

@@ -22,6 +22,7 @@ export default defineFacet((host) => {
 					),
 				add: ({ text }, ctx) => store.add({ list: thing, text }, ctx),
 				setDone: ({ id, done }, ctx) => store.setDone({ list: thing, id, done }, ctx),
+				setText: ({ id, text }, ctx) => store.setText({ list: thing, id, text }, ctx),
 				setSession: ({ id, session }, ctx) => store.setSession({ list: thing, id, session }, ctx),
 				remove: ({ id }, ctx) => store.remove({ list: thing, id }, ctx),
 			};

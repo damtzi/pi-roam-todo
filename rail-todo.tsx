@@ -22,6 +22,8 @@ export const OpenTodo: Command = {
 	id: todoPlugin.id("open"),
 	title: messages.message("todo"),
 	icon: TaskAltIcon,
+	// "Go to" keys: Cmd+G then a letter anywhere, G then the letter while not typing.
+	keys: ["mod+g t", "g t"],
 };
 
 /** The list and its way there; `undefined` until it is known, and for who may not read it. */
