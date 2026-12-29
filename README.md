@@ -41,7 +41,7 @@ Each is a command: find it in ⌘K, change its key under Your settings → Keybo
 
 ## Compatibility
 
-Made on Pi Roam 1.10 and tested on 1.11.
+Made on Pi Roam 1.10 and tested on 1.11 and 1.12.
 
 ## Development
 
@@ -54,8 +54,11 @@ npm test
 ## Goes well with
 
 - [Ink Meridian](https://github.com/damtzi/pi-roam-ink-meridian): a dark theme with an inset chat panel and Paper Mono
-- [Sidebar with a little taste](https://github.com/damtzi/pi-roam-sidebar-with-a-little-taste): sidebar headings and motion, Inbox at the top, ⌘, for Settings
-- [Projects](https://github.com/damtzi/pi-roam-projects): a page to manage your projects
+- [Themes](https://github.com/damtzi/pi-roam-themes): pick between Pi's own look and installed themes
+- [Sidebar with a little taste](https://github.com/damtzi/pi-roam-sidebar-with-a-little-taste): a sidebar of sections that fold, Inbox at the top, ⌘B and ⌘,
+- [Projects](https://github.com/damtzi/pi-roam-projects): a page to manage your projects, with icons of your own
+- [Usage](https://github.com/damtzi/pi-roam-usage): how much of your Claude and ChatGPT plans is used
+- [About Pi Roam](https://github.com/damtzi/pi-roam-about): your version of Pi Roam, and whether there is a newer one
 
 ## License
 
